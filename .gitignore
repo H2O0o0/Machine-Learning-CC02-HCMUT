@@ -5,3 +5,9 @@ reports/Main.*
 pyc/*
 reports/*.log
 *.log
+
+*.npy
+data/
+*.pt
+__pycache__/
+.ipynb_checkpoints/
