@@ -11,3 +11,7 @@ data/
 *.pt
 __pycache__/
 .ipynb_checkpoints/
+
+.idea/*
+.venv/*
+.DS_Store/*
