@@ -1,0 +1,21 @@
+#data processing
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.10.0
+
+#image processing
+pillow>=9.5.0
+imagehash>=4.3.1
+torch>=2.0.0
+torchvision>=0.15.0
+
+#visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+#misc
+tqdm>=4.65.0
+
+#notebook
+jupyter>=1.0.0
+ipykernel>=6.20.0
