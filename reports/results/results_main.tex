@@ -1,0 +1,23 @@
+\begin{table}[ht]
+\centering
+\begin{tabular}{llrrrr}
+\hline
+backbone & classifier & accuracy & macro\_precision & macro\_recall & macro\_f1 \\
+\hline
+mobilenet\_v2 & LogReg & 0.921 & 0.934 & 0.919 & 0.917 \\
+mobilenet\_v2 & SVM & 0.913 & 0.929 & 0.911 & 0.903 \\
+mobilenet\_v2 & RandomForest & 0.871 & 0.900 & 0.869 & 0.860 \\
+efficientnet\_b0 & LogReg & 0.923 & 0.939 & 0.922 & 0.919 \\
+efficientnet\_b0 & SVM & 0.921 & 0.935 & 0.920 & 0.918 \\
+efficientnet\_b0 & RandomForest & 0.873 & 0.900 & 0.871 & 0.864 \\
+resnet50 & LogReg & 0.907 & 0.923 & 0.905 & 0.902 \\
+resnet50 & SVM & 0.903 & 0.924 & 0.901 & 0.893 \\
+resnet50 & RandomForest & 0.901 & 0.926 & 0.899 & 0.895 \\
+vit\_b16 & LogReg & \textbf{0.940} & \textbf{0.958} & \textbf{0.940} & \textbf{0.936} \\
+vit\_b16 & SVM & 0.938 & 0.955 & 0.938 & 0.935 \\
+vit\_b16 & RandomForest & 0.915 & 0.939 & 0.914 & 0.907 \\
+\hline
+\end{tabular}
+\caption{Test-set metrics of every backbone and classifier (best per column in bold).}
+\label{tab:results}
+\end{table}

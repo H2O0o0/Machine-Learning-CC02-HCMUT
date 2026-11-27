@@ -1,0 +1,21 @@
+{
+  "classifier_source": [
+    "phase4:phase_4\\classifiers.py[builder:build_classifier]"
+  ],
+  "refit": "train",
+  "seed": 42,
+  "bootstrap": 500,
+  "backbones": [
+    "mobilenet_v2",
+    "efficientnet_b0",
+    "resnet50",
+    "vit_b16"
+  ],
+  "classifiers": [
+    "lr",
+    "svm",
+    "rf"
+  ],
+  "final_config": {},
+  "errors": []
+}

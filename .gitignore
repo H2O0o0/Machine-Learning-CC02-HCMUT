@@ -11,3 +11,6 @@ __pycache__/
 .idea/*
 .venv/*
 .DS_Store/*
+# Local extracted .npy features (hosted on GitHub Release)
+features/
+*.zip
