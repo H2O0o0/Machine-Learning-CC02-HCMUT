@@ -1,0 +1,18 @@
+{
+  "FreshApple": 0,
+  "FreshBanana": 1,
+  "FreshGrape": 2,
+  "FreshGuava": 3,
+  "FreshJujube": 4,
+  "FreshOrange": 5,
+  "FreshPomegranate": 6,
+  "FreshStrawberry": 7,
+  "RottenApple": 8,
+  "RottenBanana": 9,
+  "RottenGrape": 10,
+  "RottenGuava": 11,
+  "RottenJujube": 12,
+  "RottenOrange": 13,
+  "RottenPomegranate": 14,
+  "RottenStrawberry": 15
+}

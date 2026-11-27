@@ -36,7 +36,7 @@ import sys
 _PH2 = str(Path(__file__).resolve().parent.parent / "phase_2")      # dataset.py lives in ../phase_2
 if _PH2 not in sys.path:
     sys.path.insert(0, _PH2)
-from dataset import CLASS_TO_IDX, SPLITS, FruitDataset, is_augmented
+from dataset import AUGMENTED_DIRS, CLASS_TO_IDX, ORIGINAL_DIRS, SPLITS, FruitDataset, is_augmented
 
 
 def _torchvision(builder, weights_enum, head_attr):
@@ -69,12 +69,23 @@ BACKBONES = {
 
 
 def make_dataset(csv_path, root, split, transform, include_aug=True):
-    """FruitDataset that returns (image, label, path); optionally without the *_augmented rows."""
-    ds = FruitDataset(csv_path, root, split, transform=transform, return_path=True)
-    if not include_aug:
-        keep = [i for i, p in enumerate(ds.paths) if not is_augmented(Path(p).name)]
-        ds = Subset(ds, keep)
-    return ds
+    """FruitDataset that returns (image, label, path); optionally without the *_augmented rows.
+
+    With include_aug=False the file check runs only on the rows that are kept, so you can
+    extract features from a dataset that only has the original images (no AUGMENTED_DIR).
+    """
+    ds = FruitDataset(csv_path, root, split, transform=transform, return_path=True,
+                      check_files=include_aug)
+    if include_aug:
+        return ds
+    keep = [i for i, p in enumerate(ds.paths) if not is_augmented(Path(p).name)]
+    missing = [ds.paths[i] for i in keep if not Path(ds.paths[i]).is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"{len(missing)} original file(s) in split={split!r} not found, e.g. {missing[0]}. "
+            f"Check `root`: it should contain one of {list(ORIGINAL_DIRS)} or the class folders."
+        )
+    return Subset(ds, keep)
 
 
 @torch.no_grad()
@@ -110,10 +121,20 @@ def _save_checked_json(path, obj):
 
 
 def save_features(out_dir, backbone, split, feats, labels, names):
+    """Write both layouts the downstream phases read:
+
+    features/{backbone}_{split}.npy          flat (phase_3 notebooks / load_features.py)
+    features/{backbone}/X_{split}.npy        per-backbone (phase_4 tune.py / classifiers.py)
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     np.save(out_dir / f"{backbone}_{split}.npy", feats)
     _save_checked(out_dir / f"labels_{split}.npy", labels)
     _save_checked(out_dir / f"filenames_{split}.npy", np.array(names, dtype=str))
+
+    b_dir = out_dir / backbone
+    b_dir.mkdir(parents=True, exist_ok=True)
+    np.save(b_dir / f"X_{split}.npy", feats)
+    _save_checked(b_dir / f"y_{split}.npy", labels)
 
 
 def _log(out_dir, row):
@@ -149,6 +170,7 @@ def run(backbone, csv_path, root, out_dir="features", batch_size=64, num_workers
 
         save_features(out_dir, backbone, split, feats, labels, names)
         _save_checked_json(out_dir / "class_to_idx.json", CLASS_TO_IDX)
+        _save_checked_json(out_dir / backbone / "classes.json", CLASS_TO_IDX)
         _log(out_dir, {"backbone": backbone, "split": split, "n": len(ds), "dim": feats.shape[1],
                        "params_m": round(n_params / 1e6, 2), "seconds": round(seconds, 1), "device": device})
         print(f"{backbone}/{split}: {feats.shape} in {seconds:.1f}s")
@@ -158,7 +180,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--backbone", required=True, choices=sorted(BACKBONES))
     p.add_argument("--csv", default="split.csv")
-    p.add_argument("--root", default="data", help="folder containing 'Original Image/' and 'Custom_Augmentations/'")
+    p.add_argument("--root", default="data", help="folder containing the image folders ('Original Image/', 'Augmented Image/', ...)")
     p.add_argument("--out_dir", default="features")
     p.add_argument("--batch_size", type=int, default=64)
     p.add_argument("--num_workers", type=int, default=2)
