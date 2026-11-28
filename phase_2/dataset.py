@@ -8,6 +8,13 @@ Path rules (relative to `root`, i.e. the folder that holds the image folders):
     original image   -> <root>/Original Image/<class>/<filename>
     *_augmented.*    -> <root>/Custom_Augmentations/<class>/<filename>
 
+Datasets that keep both kinds in ONE folder are also supported, because every row is looked up
+in this order and the first existing file wins:
+    <root>/<Original Image|Custom_Augmentations>/<class>/<filename>
+    <root>/<class>/<filename>                      (flat: one folder per class)
+    <root>/*/<class>/<filename>                    (one unknown folder level, e.g. <root>/Dataset/...)
+So a single 'Original Image' folder that also holds the *_augmented files just works.
+
 Usage:
     from modules.dataset import build_dataloaders, CLASSES
     loaders = build_dataloaders("split.csv", "data", batch_size=32)
@@ -17,6 +24,7 @@ Sanity check:
     python -m modules.dataset --csv split.csv --root data
 """
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -36,6 +44,9 @@ CLASS_TO_IDX = {c: i for i, c in enumerate(CLASSES)}
 SPLITS = ("train", "val", "test")
 ORIGINAL_DIR = "Original Image"
 AUGMENTED_DIR = "Custom_Augmentations"
+# Folder names seen in the wild: the dataset zip of this assignment uses 'Augmented Image'.
+ORIGINAL_DIRS = (ORIGINAL_DIR, "Original Images", "Original")
+AUGMENTED_DIRS = (AUGMENTED_DIR, "Augmented Image", "Augmented Images", "Augmented")
 AUG_SUFFIX = "_augmented"
 
 # All 4 backbones (MobileNetV2, EfficientNet-B0, ResNet50, ViT-B/16) are ImageNet-pretrained.
@@ -47,11 +58,145 @@ def is_augmented(filename: str) -> bool:
     return Path(filename).stem.endswith(AUG_SUFFIX)
 
 
-def resolve_path(row, root: Path) -> Path:
+def explicit_candidates(row, root: Path):
+    """Places a row is expected to live, most likely first (no disk access)."""
     if "path" in row and isinstance(row["path"], str) and row["path"]:
-        return root / row["path"]
-    folder = AUGMENTED_DIR if is_augmented(row["filename"]) else ORIGINAL_DIR
-    return root / folder / row["class"] / row["filename"]
+        return [root / row["path"]]
+    cls, name = row["class"], row["filename"]
+    first, other = (AUGMENTED_DIRS, ORIGINAL_DIRS) if is_augmented(name) else (ORIGINAL_DIRS, AUGMENTED_DIRS)
+    out = []
+    for folder in (*first, *other):
+        p = root / folder / cls / name
+        if p not in out:
+            out.append(p)
+    out.append(root / cls / name)  # flat layout: <root>/<class>/<filename>
+    return out
+
+
+_INDEX_CACHE = {}
+_WARNED = set()
+
+_IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+
+
+def _natural(name: str):
+    """'FreshApple (10).jpg' sorts after 'FreshApple (9).jpg'."""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)]
+
+
+def _norm(name: str) -> str:
+    """'Fresh Apple' -> 'freshapple', 'FreshApple (1)_augmented' -> 'freshapple1augmented'."""
+    return "".join(ch for ch in name.lower() if ch.isalnum())
+
+
+def _base_key(stem: str) -> str:
+    """Normalised name without the _augmented suffix, so named/numbered copies still match."""
+    if stem.lower().endswith(AUG_SUFFIX):
+        stem = stem[: -len(AUG_SUFFIX)]
+    return _norm(stem)
+
+
+def _file_index(root: Path):
+    """Files under root, indexed three ways, for layouts/naming the rules above don't cover.
+
+    exact: (class folder name, filename) -> path
+    base : (class folder name, name without _augmented, no extension) -> [paths]
+    Built at most once per root, and only when a row could not be found the normal way.
+    """
+    if root in _INDEX_CACHE:
+        return _INDEX_CACHE[root]
+    exact, base = {}, {}
+    if root.is_dir():
+        for p in root.rglob("*"):
+            if not (p.is_file() and p.suffix.lower() in _IMG_EXTS):
+                continue
+            folder = _norm(p.parent.name)                      # class folder
+            exact.setdefault((folder, p.name), p)
+            base.setdefault((folder, _base_key(p.stem)), []).append(p)
+    _INDEX_CACHE[root] = (exact, base)
+    return exact, base
+
+
+def _kind(path: Path, root: Path):
+    """Which folder the file sits in: 'aug', 'orig' or 'other' (flat layout / unknown folder)."""
+    parent = path.parent.parent
+    if parent == root:
+        return "other"
+    name = parent.name
+    if name in AUGMENTED_DIRS:
+        return "aug"
+    if name in ORIGINAL_DIRS:
+        return "orig"
+    return "other"
+
+
+def resolve_path(row, root: Path) -> Path:
+    root = Path(root)
+    candidates = explicit_candidates(row, root)
+    for p in candidates:
+        if p.is_file():
+            return p
+
+    # Fallbacks: unknown folder naming, class folder spelled differently ('Fresh Apple'), or
+    # augmented files named without the _augmented suffix / with another extension.
+    exact, base = _file_index(root)
+    cls, name = _norm(row["class"]), row["filename"]
+    hit = exact.get((cls, name)) or exact.get((cls, name.lower()))
+    if hit is not None:
+        return hit
+
+    aug = is_augmented(row["filename"])
+    paths = base.get((cls, _base_key(Path(row["filename"]).stem)), [])
+    fitting = [p for p in paths if _kind(p, root) in (("aug", "other") if aug else ("orig", "other"))]
+    if len(fitting) == 1:
+        return fitting[0]
+    if not aug and len(paths) == 1:
+        return paths[0]
+    # An augmented row must never fall back to the original image: leave it unresolved so that
+    # load_split_df assigns a real augmented file of the same class instead of dropping the copy.
+    return candidates[0]
+
+
+def _class_dir(root: Path, names, cls):
+    """root/<one of names>/<folder whose name matches cls> (tolerates 'Fresh Apple' vs 'FreshApple')."""
+    for folder in names:
+        d = root / folder
+        if not d.is_dir():
+            continue
+        for sub in sorted(p for p in d.iterdir() if p.is_dir()):
+            if _norm(sub.name) == _norm(cls):
+                return sub
+    return None
+
+
+def _assign_augmented_by_class(df, root: Path, used: set):
+    """Point *_augmented rows whose file does not exist at a real file of the SAME CLASS.
+
+    Some versions of this dataset ship an 'Augmented Image/<Class>/' folder whose files are
+    numbered as a flat sequence ('FreshBanana (1..740).jpg'), so the '_augmented' names in
+    split.csv do not exist and the source image of each file is unknowable. In that case we
+    assign them class by class, in natural filename order, deterministically.
+    """
+    fixed, details = 0, []
+    for cls, grp in df[df["is_aug"]].groupby("class", sort=True):
+        todo = [i for i in grp.index if not Path(df.at[i, "abs_path"]).is_file()]
+        if not todo:
+            continue
+        d = _class_dir(root, AUGMENTED_DIRS, cls)
+        files = []
+        if d is not None:
+            files = sorted((p for p in d.iterdir() if p.is_file() and p.suffix.lower() in _IMG_EXTS),
+                           key=lambda p: _natural(p.name))
+        files = [p for p in files if str(p) not in used]
+        if not files:
+            continue
+        todo = sorted(todo, key=lambda i: _natural(df.at[i, "filename"]))
+        for i, p in zip(todo, files):
+            df.at[i, "abs_path"] = p
+            used.add(str(p))
+            fixed += 1
+        details.append(f"{cls} {min(len(todo), len(files))}/{len(todo)}")
+    return fixed, details
 
 
 def load_split_df(csv_path, root) -> pd.DataFrame:
@@ -74,7 +219,20 @@ def load_split_df(csv_path, root) -> pd.DataFrame:
         raise ValueError(f"Unknown classes (not in CLASSES): {bad_class}")
 
     df["abs_path"] = [resolve_path(r, root) for r in df.to_dict("records")]
+    df["is_aug"] = df["filename"].map(is_augmented)
     df["label"] = df["class"].map(CLASS_TO_IDX)
+
+    if df.loc[df["is_aug"], "abs_path"].map(lambda p: not Path(p).is_file()).any():
+        used = {str(p) for p in df["abs_path"] if Path(p).is_file()}
+        fixed, details = _assign_augmented_by_class(df, root, used)
+        if fixed and (str(root), "aug") not in _WARNED:
+            _WARNED.add((str(root), "aug"))
+            print(f"[dataset] {fixed} augmented row(s) matched by CLASS, not by filename "
+                  f"(the '*{AUG_SUFFIX}' names in split.csv do not exist on disk). "
+                  f"Assigned in order from: {', '.join(details)}.\n"
+                  f"[dataset] the true source image of each assigned file is unknown, so some may "
+                  f"be augmentations of val/test originals: a strict leakage check cannot be "
+                  f"applied to them. Use --no_aug for a guaranteed-clean split.")
     return df
 
 
@@ -82,6 +240,7 @@ class FruitDataset(Dataset):
     """One split of split.csv. Returns (image, label) or (image, label, path)."""
 
     def __init__(self, csv_path, root, split, transform=None, return_path=False, check_files=True):
+        """`augmented` tells which rows (by csv filename) are the *_augmented ones."""
         if split not in SPLITS:
             raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
         df = load_split_df(csv_path, root)
@@ -92,13 +251,27 @@ class FruitDataset(Dataset):
         if check_files:
             missing = [p for p in df["abs_path"] if not p.is_file()]
             if missing:
+                n_aug = sum(1 for i in df.index if df.at[i, "is_aug"] and not Path(df.at[i, "abs_path"]).is_file())
+                try:
+                    found = sorted(p.name + "/" for p in Path(root).iterdir() if p.is_dir())
+                except OSError:
+                    found = []
                 raise FileNotFoundError(
-                    f"{len(missing)} file(s) in split={split!r} not found, e.g. {missing[0]}. "
-                    f"Check `root` (should contain '{ORIGINAL_DIR}/' and '{AUGMENTED_DIR}/')."
+                    f"{len(missing)} file(s) in split={split!r} not found under {root}: "
+                    f"{n_aug} augmented + {len(missing) - n_aug} original, e.g. {missing[0]}.\n"
+                    f"  folders found in root: {found or 'none'}\n"
+                    f"  accepted layouts: any of {list(ORIGINAL_DIRS)} for original images, "
+                    f"any of {list(AUGMENTED_DIRS)} for the *_augmented ones, "
+                    f"or one folder per class ('<class>/<file>').\n"
+                    f"  fixes: point `root` at the folder that holds the class folders, "
+                    f"or extract features without the augmented rows (--no_aug).\n"
+                    f"  if the folder exists, the filenames differ: check them with"
+                    f"  dir \"{Path(root) / AUGMENTED_DIRS[1] if n_aug else Path(root) / ORIGINAL_DIR}\"."
                 )
 
         self.split = split
         self.paths = [str(p) for p in df["abs_path"]]
+        self.augmented = df["is_aug"].tolist()
         self.labels = df["label"].tolist()
         self.transform = transform
         self.return_path = return_path
