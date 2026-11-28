@@ -1,0 +1,23 @@
+\begin{table}[ht]
+\centering
+\begin{tabular}{llrrrrr}
+\hline
+backbone & classifier & dim & params\_m & extract\_s & fit\_s & predict\_s \\
+\hline
+mobilenet\_v2 & LogReg & 1280 & 2.22 & 404.00 & 0.92 & 0.00 \\
+mobilenet\_v2 & SVM & 1280 & 2.22 & 404.00 & 2.40 & 0.92 \\
+mobilenet\_v2 & RandomForest & 1280 & 2.22 & 404.00 & 2.03 & 0.05 \\
+efficientnet\_b0 & LogReg & 1280 & 4.01 & 542.00 & 0.28 & 0.00 \\
+efficientnet\_b0 & SVM & 1280 & 4.01 & 542.00 & 1.04 & 0.23 \\
+efficientnet\_b0 & RandomForest & 1280 & 4.01 & 542.00 & 1.97 & 0.05 \\
+resnet50 & LogReg & 2048 & 23.51 & 395.60 & 0.67 & 0.00 \\
+resnet50 & SVM & 2048 & 23.51 & 395.60 & 3.45 & 1.55 \\
+resnet50 & RandomForest & 2048 & 23.51 & 395.60 & 2.53 & 0.05 \\
+vit\_b16 & LogReg & 768 & 85.80 & 1340.00 & 0.40 & 0.00 \\
+vit\_b16 & SVM & 768 & 85.80 & 1340.00 & 1.07 & 0.26 \\
+vit\_b16 & RandomForest & 768 & 85.80 & 1340.00 & 3.59 & 0.10 \\
+\hline
+\end{tabular}
+\caption{Feature dimension, backbone parameters (M), extraction time and classifier cost (s).}
+\label{tab:cost}
+\end{table}

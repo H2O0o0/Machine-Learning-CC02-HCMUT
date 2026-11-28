@@ -1,0 +1,10 @@
+{
+  "backbone": "mobilenet_v2",
+  "clf": "lr",
+  "params": {
+    "C": 0.01,
+    "class_weight": "balanced"
+  },
+  "val_macro_f1": 0.9805,
+  "val_acc": 0.9807
+}

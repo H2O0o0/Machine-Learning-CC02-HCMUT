@@ -1,0 +1,5 @@
+backbone,dim,params_m,n_train,n_val,n_test,sec_train,sec_val,sec_test,sec_total,img_per_sec,device
+mobilenet_v2,1280,2.22,4444,466,504,323.83,35.94,44.25,404.0,13.4,Tesla T4
+efficientnet_b0,1280,4.01,4444,466,504,444.4,44.03,53.55,542.0,10.0,Tesla T4
+resnet50,2048,23.51,4444,466,504,319.22,34.1,42.27,395.6,13.7,Tesla T4
+vit_b16,768,85.8,4444,466,504,1094.02,115.04,130.94,1340.0,4.0,Tesla T4

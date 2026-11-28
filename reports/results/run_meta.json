@@ -1,0 +1,112 @@
+{
+  "classifier_source": [
+    "phase4:phase_4\\classifiers.py[builder:build_classifier]"
+  ],
+  "refit": "train",
+  "seed": 42,
+  "bootstrap": 500,
+  "backbones": [
+    "mobilenet_v2",
+    "efficientnet_b0",
+    "resnet50",
+    "vit_b16"
+  ],
+  "classifiers": [
+    "lr",
+    "svm",
+    "rf"
+  ],
+  "final_config": {
+    "efficientnet_b0": {
+      "lr": {
+        "C": 1.0,
+        "class_weight": "balanced"
+      },
+      "rf": {
+        "class_weight": null,
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "n_estimators": 200
+      },
+      "svm": {
+        "C": 0.1,
+        "class_weight": "balanced",
+        "gamma": "scale",
+        "kernel": "linear"
+      }
+    },
+    "mobilenet_v2": {
+      "lr": {
+        "C": 0.01,
+        "class_weight": "balanced"
+      },
+      "rf": {
+        "class_weight": null,
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "n_estimators": 200
+      },
+      "svm": {
+        "C": 1.0,
+        "class_weight": "balanced",
+        "gamma": "scale",
+        "kernel": "rbf"
+      }
+    },
+    "resnet50": {
+      "lr": {
+        "C": 0.01,
+        "class_weight": "balanced"
+      },
+      "rf": {
+        "class_weight": "balanced",
+        "max_depth": null,
+        "min_samples_leaf": 2,
+        "n_estimators": 200
+      },
+      "svm": {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "gamma": "scale",
+        "kernel": "rbf"
+      }
+    },
+    "vit_b16": {
+      "lr": {
+        "C": 0.01,
+        "class_weight": "balanced"
+      },
+      "rf": {
+        "class_weight": "balanced",
+        "max_depth": null,
+        "min_samples_leaf": 2,
+        "n_estimators": 500
+      },
+      "svm": {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "gamma": "scale",
+        "kernel": "rbf"
+      }
+    },
+    "vit_b16_tv": {
+      "lr": {
+        "C": 0.01,
+        "class_weight": "balanced"
+      },
+      "rf": {
+        "class_weight": "balanced",
+        "max_depth": null,
+        "min_samples_leaf": 2,
+        "n_estimators": 500
+      },
+      "svm": {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "gamma": "scale",
+        "kernel": "rbf"
+      }
+    }
+  },
+  "errors": []
+}
