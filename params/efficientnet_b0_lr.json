@@ -1,0 +1,10 @@
+{
+  "backbone": "efficientnet_b0",
+  "clf": "lr",
+  "params": {
+    "C": 1.0,
+    "class_weight": "balanced"
+  },
+  "val_macro_f1": 0.9892,
+  "val_acc": 0.9893
+}

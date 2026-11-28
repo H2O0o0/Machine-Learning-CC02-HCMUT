@@ -1,0 +1,12 @@
+{
+  "backbone": "vit_b16_tv",
+  "clf": "svm",
+  "params": {
+    "C": 10.0,
+    "class_weight": "balanced",
+    "gamma": "scale",
+    "kernel": "rbf"
+  },
+  "val_macro_f1": 0.9893,
+  "val_acc": 0.9893
+}
