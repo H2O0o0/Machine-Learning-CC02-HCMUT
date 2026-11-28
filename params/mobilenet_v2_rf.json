@@ -1,0 +1,12 @@
+{
+  "backbone": "mobilenet_v2",
+  "clf": "rf",
+  "params": {
+    "class_weight": null,
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "n_estimators": 200
+  },
+  "val_macro_f1": 0.9677,
+  "val_acc": 0.9678
+}

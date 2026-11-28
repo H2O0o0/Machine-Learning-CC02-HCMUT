@@ -1,0 +1,10 @@
+{
+  "backbone": "resnet50",
+  "clf": "lr",
+  "params": {
+    "C": 0.01,
+    "class_weight": "balanced"
+  },
+  "val_macro_f1": 0.9871,
+  "val_acc": 0.9871
+}

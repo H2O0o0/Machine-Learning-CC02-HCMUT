@@ -355,7 +355,12 @@ def load_final_params(path="auto", root=None) -> dict:
             for g in sorted(p.glob("*.json")):
                 if g.name == "final_config.json" or g.name.endswith(".example.json"):
                     continue
-                raw.setdefault(g.stem.replace("_final", ""), json.loads(g.read_text()))
+                data = json.loads(g.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and "backbone" in data and "clf" in data:
+                    inner = next((data[k] for k in WRAP_KEYS if isinstance(data.get(k), dict)), {})
+                    raw.setdefault(str(data["backbone"]), {}).setdefault(str(data["clf"]), inner)
+                else:
+                    raw.setdefault(g.stem.replace("_final", ""), data)
     out = _normalise(raw) if isinstance(raw, dict) else {}
     if not out and (path in (None, "auto") or isinstance(path, (str, Path))):       # module-level defaults of classifiers.py
         try:

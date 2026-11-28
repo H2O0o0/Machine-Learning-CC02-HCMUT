@@ -1,0 +1,5 @@
+backbone,display_name,library,checkpoint,feature_dim,params_total,params_m,n_train,n_val,n_test,time_train_s,time_val_s,time_test_s,time_total_s,device
+vit_b16,ViT-B/16 (timm augreg_in21k_ft_in1k),timm,vit_base_patch16_224.augreg_in21k_ft_in1k,768,85798656,85.8,4444,466,504,1094.02,115.04,130.94,1339.99,Tesla T4
+mobilenet_v2,MobileNetV2,torchvision,MobileNet_V2_Weights.IMAGENET1K_V1,1280,2223872,2.22,4444,466,504,323.83,35.94,44.25,404.02,Tesla T4
+efficientnet_b0,EfficientNet-B0,torchvision,EfficientNet_B0_Weights.IMAGENET1K_V1,1280,4007548,4.01,4444,466,504,444.4,44.03,53.55,541.98,Tesla T4
+resnet50,ResNet50,torchvision,ResNet50_Weights.IMAGENET1K_V1,2048,23508032,23.51,4444,466,504,319.22,34.1,42.27,395.59,Tesla T4

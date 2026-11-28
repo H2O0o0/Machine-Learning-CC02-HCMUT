@@ -1,0 +1,12 @@
+{
+  "backbone": "vit_b16_tv",
+  "clf": "rf",
+  "params": {
+    "class_weight": "balanced",
+    "max_depth": null,
+    "min_samples_leaf": 2,
+    "n_estimators": 500
+  },
+  "val_macro_f1": 0.9634,
+  "val_acc": 0.9635
+}
