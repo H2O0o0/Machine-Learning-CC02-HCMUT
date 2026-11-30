@@ -1,6 +1,6 @@
 {
   "classifier_source": [
-    "phase4:phase_4\\classifiers.py[builder:build_classifier]"
+    "phase4:phase_4/classifiers.py[builder:build_classifier]"
   ],
   "refit": "train",
   "seed": 42,
