@@ -40,7 +40,7 @@ Lowest per-class F1: RottenStrawberry 0.79, FreshStrawberry 0.85, FreshOrange 0.
 
 ## 6. Frozen features vs fine-tuning (bonus)
 
-[TODO: run the fine-tuning cell (RUN_FINETUNE) and compare with the best frozen pipeline.]
+End-to-end fine-tuning of efficientnet_b0 reaches test macro-F1 0.906 (accuracy 0.913) vs 0.945 for the best frozen-feature pipeline (-0.038). It trains 4.0 M parameters in 64.2 min on cuda, versus a classifier fit of 2.0 s on pre-extracted features.
 
 ## 7. Limitations
 

@@ -1,0 +1,14 @@
+{
+  "backbone": "efficientnet_b0",
+  "accuracy": 0.9126984126984127,
+  "macro_precision": 0.9306823830520436,
+  "macro_recall": 0.9115885416666667,
+  "macro_f1": 0.9064553472498211,
+  "weighted_f1": 0.9073820872389095,
+  "params_m": 4.03,
+  "train_s": 3850.5,
+  "device": "cuda",
+  "best_epoch": 4,
+  "epochs_run": 6,
+  "val_macro_f1": 0.9892600254288557
+}
