@@ -1,246 +1,159 @@
-# Transformer-Based Feature Extraction for Fresh / Rotten Fruit Classification
+# Fresh / Rotten Fruit Classification — Deep Feature Extraction (CNN & Vision Transformer)
 
-**Course Assignment: Machine Learning — Task 3 (Image Data)**
-Semester I, Academic Year 2026-2027
-Faculty of Computer Science and Engineering — Ho Chi Minh City University of Technology (VNU-HCM)
-
-> **Status:** in progress. Sections marked `<!-- TODO -->` are pending and will be updated by the team.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/H2O0o0/Machine-Learning-CC02-HCMUT/blob/main/notebooks/main_colab.ipynb)
 
 ---
 
-## 1. Scope of this README
+## 1. Course & Instructor Information
 
-This README documents the **Transformer branch of the Task 3 pipeline** first, because it is the part the assignment explicitly requires ("Transformer-based: Vision Transformer (ViT), Swin Transformer") and the part that must be specified precisely.
-
-Scope of the task: **image classification** — each image carries exactly **one label** (fresh / rotten). It is **not** object detection.
-
----
-
-## 2. What the provided documents actually say about Transformers
-
-This section is a verified audit of the source documents supplied for this project. Every row was read from the original source.
-
-| # | Document | Task / domain | Model used | Uses a Transformer? | Verbatim evidence |
-|---|---|---|---|---|---|
-| 1 | [arXiv:1910.13232](https://arxiv.org/abs/1910.13232) — *Accident Analysis and Prevention* 134 (2020) 105319 | **Detection** — motorcycle helmet use, 91,000 annotated frames, 7 cities in Myanmar | **RetinaNet** with **ResNet50** backbone | **No** | "In this paper, we used RetinaNet [18] for our helmet use detection task. ... In our experiments, we used ResNet50 [15] as the backbone net." Also: "The provided text does not contain mentions of Transformer, ViT, or BERT architectures." |
-| 2 | [arXiv:2312.07482](https://arxiv.org/abs/2312.07482) — *Applied Sciences*, 2021, vol. 11, no. 9, p. 4117 | **Text classification** — grocery catalogue into a 3-level food taxonomy (Midiadia, Spain) | Score-based ranking vs. traditional ML vs. deep neural networks (4 classifiers) | **No Transformer named** | "Our proposal studies three different approaches: a score-based ranking method, traditional machine learning algorithms, and deep neural networks. ... concluding that traditional machine learning algorithms perform better, but closely followed by the score-based approach." |
-| 3 | [ScienceDirect S2046043026000614](https://www.sciencedirect.com/science/article/pii/S2046043026000614) — *Real-time pothole detection using yolo models* | **Detection** — potholes from vehicle-mounted cameras | **YOLOv10n, YOLO11n, YOLO11s** | **No ViT / Swin** — attention modules only | "ViT and Swin are not mentioned." Attention appears only as internal YOLO components: "Hybrid of transformer blocks and efficient layer aggregation network (ELAN) variant" (YOLOv7); "cross-stage partial with spatial attention (C2PSA) modules" (YOLO11); "partial self-attention (PSA) modules" (YOLOv10). |
-| 4 | [Fresh and Rotten Fruits Classification Using CNN and Transfer Learning](https://www.academia.edu/93381812/Fresh_and_Rotten_Fruits_Classification_Using_CNN_and_Transfer_Learning) | **Classification** — fresh vs. rotten, 3 fruits (apple, banana, orange) | CNN feature extractor + Softmax | **No** | "A Convolutional Neural Network (CNN) is used for extracting the features from input fruit images, and Softmax is used to classify the images into fresh and rotten fruits." |
-| 5 | Course assignment, Task 3 | Classification (image) | Suggestions only | **Yes — required** | "Transformer-based: Vision Transformer (ViT), Swin Transformer." |
-| 6 | [Mendeley Data — bdd69gyhv8](https://data.mendeley.com/datasets/bdd69gyhv8/1), DOI `10.17632/bdd69gyhv8.1` | Dataset | — | — | "16 types of fruit classes ... 3,200 original images and 12,335 augmented images" |
-
-**Conclusion of the audit:** **none of the four papers uses a Transformer for its core method.** The Transformer requirement comes from the **assignment**, not from the papers. Therefore:
-
-- The Transformer backbone used here must be specified from the **ViT paper** (Section 4), not from the four supplied papers.
-- Two of the four papers (#1, #3) are **detection** papers. They are relevant only as **counter-evidence for metric choice** (Section 5) — they report mAP because they predict bounding boxes.
-- Paper #4 is the only one on-topic for the classification task and is the reference for the CNN baseline.
+| Field | Details                             |
+|---|-------------------------------------|
+| **Course Name** | Machine Learning (CO3117)           |
+| **Semester & Academic Year** | Semester I, Academic Year 2026–2027 |
+| **Instructor** | Trương Vĩnh Lân                     |
 
 ---
 
-## 3. Why the pipeline is a classifier, not a detector
+## 2. Group Members
 
-The assignment's Task 3 defines the pipeline as *"Modern Feature Extraction (deep learning features): using pretrained deep learning models to extract image features"* + *"These extracted features must be saved as `.npy` or `.h5` files to be used in downstream classification model training"*.
-
-Applied to the supplied documents:
-
-- **RetinaNet (paper #1)** is an object detector: it produces **bounding boxes** and is trained with a box-regression loss plus focal loss; the paper reports *"we stopped training and selected the optimal model after 9 epochs"* on a detection objective and evaluates with **weighted mAP**.
-- **YOLO (paper #3)** is likewise a detector: its training configuration includes a **confidence threshold 0.25** and an **"IoU threshold for NMS 0.45"**, with a **"CIoU + BCE"** loss — none of these exist in single-label classification.
-- The dataset is organised by class folder with **one label per image** → there are no boxes to regress and no IoU to compute.
-
-→ The Transformer is used here as a **feature extractor**, exactly as the assignment prescribes.
+| No. | Full Name | Student ID | Email |
+|---|---|------------|---|
+| 1 | Triệu Thiên Ân | `2452113`  | `an.trieucompsci@hcmut.edu.vn` | 
+| 2 | Vũ Quang Trung | `2453343`  | `trung.vu06@hcmut.edu.vn` | 
+| 3 | Phạm Gia Hưng | `2452430`  | `` | 
+| 4 | Phạm Gia Hưng | `2452431`  | `hung.phamgia06@hcmut.edu.vn` | 
 
 ---
 
-## 4. Transformer backbone specification (ViT-B/16)
+## 3. Assignment Objectives
 
-Architecture figures below are taken from the Vision Transformer paper, *An Image is Worth 16x16 Words* ([arXiv:2010.11929](https://arxiv.org/abs/2010.11929)).
+This project implements a complete, reproducible **traditional Machine Learning pipeline with modern deep-learning feature extraction** for **16-class Fresh / Rotten Fruit Image Classification** (8 fruit types × Fresh/Rotten = 16 classes; `5,414` leak-free images split into `4,444` train / `466` val / `504` test):
 
-| Model | Layers | Hidden size D | MLP size | Heads | Params |
-|---|---|---|---|---|---|
-| **ViT-Base** | **12** | **768** | **3072** | **12** | **86M** |
-| ViT-Large | 24 | 1024 | 4096 | 16 | 307M |
-| ViT-Huge | 32 | 1280 | 5120 | 16 | 632M |
+1. **Exploratory Data Analysis (EDA):** Inspect image resolutions, color channels, corrupt files, class distribution/imbalance, pixel statistics, and augmentation patterns.
+2. **Leakage-Free Preprocessing & Split:** Deduplicate via MD5 + pHash, map augmented images back to their source images, and produce a frozen grouped split (`split.csv`) so all models share the exact same `train` / `val` / `test` sets.
+3. **Frozen Deep Feature Extraction:** Extract fixed-length embeddings (`.npy`) using pretrained CNNs (`MobileNetV2`, `EfficientNet-B0`, `ResNet50`) and a Vision Transformer (`ViT-B/16` pretrained on ImageNet-21k) with backbone-specific preprocessing (`weights.transforms()` / `timm.data.create_transform`).
+4. **Downstream Traditional Classifiers & Hyperparameter Tuning:** Train and tune **Logistic Regression**, **SVM (SVC)**, and **Random Forest** on the saved `.npy` features using validation Macro-F1.
+5. **Comprehensive Evaluation & Comparison:** Evaluate once on the held-out `test` set using **Macro-F1** (primary metric), accuracy, balanced accuracy, per-class precision/recall/F1, and 16×16 confusion matrices, alongside parameter count and extraction/training cost.
+6. **Deep Learning Extension (Bonus):** Compare the frozen-feature traditional pipeline against end-to-end fine-tuning of the best backbone (`phase_5/fine_tune.py`).
 
-ViT-B/16 specifics:
+---
 
-| Parameter | Value |
+## 4. Links to Deliverables & Public Data
+
+| Deliverable / Resource | Link |
 |---|---|
-| Patch size | **16 × 16** (the "/16" in ViT-B/16) |
-| Training resolution | **224** |
-| **Feature vector dimension** | **768** (= hidden size D) |
-| Classification token | one `[CLS]` token prepended to the patch sequence; the last hidden state of this token is used as the image representation |
-
-Notation in the paper: *"In what follows we use brief notation to indicate the model size and the input patch size: for instance, ViT-L/16 means the 'Large' variant with 16 × 16 input patch size."*
-
-### Pretraining data and ImageNet accuracy of ViT-B/16
-
-| Pretraining dataset | Size | ViT-B/16 ImageNet accuracy |
-|---|---|---|
-| ImageNet (ILSVRC-2012) | 1k classes, 1.3M images | **77.91** |
-| **ImageNet-21k** | **21k classes, 14M images** | **83.97** |
-| JFT-300M | 18k classes, 303M images | 84.15 |
-
-The paper states the three pretraining datasets verbatim: *"We use the ILSVRC-2012 ImageNet dataset with 1k classes and 1.3M images ..., its superset ImageNet-21k with 21k classes and 14M images ..., and JFT (Sun et al., 2017) with 18k classes and 303M high-resolution images."*
-
-→ **Use the ImageNet-21k checkpoint** for the feature extractor (83.97 vs. 77.91 for pure ImageNet-1k pretraining).
+| **GitHub Repository** | https://github.com/H2O0o0/Machine-Learning-CC02-HCMUT |
+| **Main Colab Notebook (`Run all`)** | https://colab.research.google.com/github/H2O0o0/Machine-Learning-CC02-HCMUT/blob/main/notebooks/main_colab.ipynb) |
+| **PDF Assignment Report** | [reports/Main.pdf](reports/Main.pdf) *(LaTeX source: [reports/Main.tex](reports/Main.tex))* |
+| **Pre-extracted Features (`.npy` Public Release)** | https://github.com/H2O0o0/Machine-Learning-CC02-HCMUT/releases/download/v1.0-features/features_normalized.zip |
+| **Raw Dataset (Mendeley Data)** | https://data.mendeley.com/datasets/bdd69gyhv8/1 *(Direct archive used in Colab: `https://data.mendeley.com/public-files/datasets/bdd69gyhv8/files/de93ba06-6a58-45e3-913d-837b2ae52acb/file_downloaded`)* |
 
 ---
 
-## 5. Metrics — and why no mAP
+## 5. Project Folder Structure
 
-The assignment lists the report metrics for the task as accuracy, precision, recall, F1-score. For this 16-class problem:
-
-| Used | Role |
-|---|---|
-| **Macro-F1** | Primary metric (16 classes; robust to class imbalance) |
-| Per-class Precision / Recall / F1 | Identifies weak classes |
-| **Confusion matrix 16×16** | Required — shows fresh ↔ rotten confusion within the same fruit |
-| Balanced accuracy | Class-adjusted accuracy |
-| Accuracy, weighted-F1 | Reported alongside, not as the primary metric |
-
-| **Not used** | Reason |
-|---|---|
-| **mAP@50, mAP@50-95, IoU** | Detection metrics — they require bounding boxes. The two detection papers in the source pile report them only because they predict boxes (paper #1: "We achieved 72.3% weighted mAP on the test set"; paper #3: confidence 0.25 and "IoU threshold for NMS 0.45"). Single-label classification has neither. |
-
----
-
-## 6. Pretrained weights — where to get them
-
-All sources download automatically and require no credentials and no cloud-drive mount.
-
-| Backbone | Library | Code |
-|---|---|---|
-| **ViT-B/16 (main)** | timm | `timm.create_model('vit_base_patch16_224.augreg_in21k_ft_in1k', pretrained=True)` |
-| ViT-B/16 (alternative) | transformers | `ViTModel.from_pretrained('google/vit-base-patch16-224-in21k')` |
-| ViT-B/16 (alternative) | torchvision | `vit_b_16(weights=ViT_B_16_Weights.IMAGENET1K_V1)` |
-| Swin-T (optional) | timm | `timm.create_model('swin_tiny_patch4_window7_224', pretrained=True)` |
-| CNN baselines | torchvision | `efficientnet_b0` / `resnet50` / `vgg16` with their `Weights` enums |
-
-Notes grounded in the sources:
-
-- The `google/vit-base-patch16-224-in21k` card states the model is *"pre-trained on ImageNet-21k (14 million images, 21,843 classes) at resolution 224x224"* and that it *"does not provide any fine-tuned heads, as these were zero'd by Google researchers. However, the model does include the pre-trained pooler, which can be used for downstream tasks (such as image classification)."* This is ideal for a frozen feature extractor, but it must not be described as a ready 1000-class classifier.
-- timm renamed many model identifiers to tag form (e.g. `vit_base_patch16_224_in21k` → `vit_base_patch16_224.augreg_in21k_ft_in1k`). Loading a stale name silently yields random weights, which would invalidate every reported number. Verify `model.pretrained_cfg` before extraction.
-- Always call `model.eval()`: timm returns models in train mode, which affects BatchNorm / Dropout.
-- Use `forward_features(x)` to bypass the classifier head and global pooling.
-
----
-
-## 7. Preprocessing for the Transformer
-
-### 7.1 Resize
-
-- The input side length must be **divisible by the patch size (16)**; 224 is the training resolution of ViT-B/16.
-- Do **not** hardcode one transform for all backbones — normalisation constants differ per checkpoint:
-
-| Backbone | mean | std |
-|---|---|---|
-| ViT-B/16 `google/vit-base-patch16-224-in21k` (HF) | `[0.5, 0.5, 0.5]` | `[0.5, 0.5, 0.5]` |
-| ViT_B_16 (torchvision) | `[0.485, 0.456, 0.406]` | `[0.229, 0.224, 0.225]` |
-| ResNet50 / VGG16 / EfficientNet-B0 (torchvision) | `[0.485, 0.456, 0.406]` | `[0.229, 0.224, 0.225]` |
-
-Safest approach — let timm derive the transform from the model's own config:
-
-```python
-data_cfg = timm.data.resolve_data_config(model.pretrained_cfg)
-transform = timm.data.create_transform(**data_cfg)   # returns correct input_size + mean/std
+```text
+Machine-Learning-CC02-HCMUT/
+├── notebooks/
+│   └── main_colab.ipynb                   # Main Colab frontend (Runtime -> Run all, no Drive mount)
+├── modules/
+│   └── __init__.py                        # Submission mirror target (populated by phase_6/make_submission.py)
+├── phase_1/                               # EDA, bad-image check, pixel/outlier stats, split generation
+│   ├── phase1.ipynb
+│   ├── phase1_colab.ipynb
+│   ├── check_size_channel_error_histogram.py
+│   ├── Phase1_Class Distribution.py / .ipynb
+│   ├── Duplicate+Augment+Split.ipynb
+│   ├── make_augmented.py
+│   └── outputs/                           # bad_images.txt, eda_size.png, image_info.csv
+├── phase_2/                               # Dataset, leak verification, and backbone-specific transforms
+│   ├── dataset.py                         # Shared FruitDataset & DataLoader reading split.csv
+│   ├── transform.py                       # BACKBONE_REGISTRY & weights.transforms() / timm transforms
+│   ├── phase2_transform.ipynb
+│   ├── test_dataset.py
+│   ├── test_split.py
+│   └── distribution_after_split.csv
+├── phase_3/                               # Frozen feature extraction & .npy validation
+│   ├── extract_features.py                # Shared frozen extractor template (eval, no_grad, head removed)
+│   ├── feature_log.py                     # Validates .npy shapes, NaNs, split alignment & summary table
+│   ├── fruit_classes.py
+│   ├── tables.py
+│   ├── phase3-train-val-test.ipynb        # Kaggle GPU feature extraction notebook
+│   ├── phase3_load_and_verify_features.ipynb
+│   ├── extraction_summary.csv
+│   └── test_extract_features.py
+├── phase_4/                               # Downstream classifiers & val hyperparameter tuning
+│   ├── classifiers.py                     # Shared LR / SVM / RF builder (StandardScaler + class_weight)
+│   ├── tune.py                            # Grid search on val split
+│   ├── summarize_hyperparams.py
+│   ├── hyperparameter_summary_final.md
+│   └── test_tune.py
+├── phase_5/                               # Test evaluation, plots, analysis & fine-tuning bonus
+│   ├── evaluate.py                        # 4x3 test evaluation, bootstrap CI, per-class & CM export
+│   ├── clf_adapter.py                     # Connects Phase 4 classifiers.py & params/ to Phase 5
+│   ├── analysis.py
+│   ├── plots.py
+│   └── fine_tune.py                       # End-to-end fine-tuning bonus
+├── phase_6/                               # Colab data/feature download utils & submission packager
+│   ├── data_utils.py                      # Public link downloader (no Google Drive mount)
+│   ├── make_submission.py                 # Builds submission.zip (notebooks/ modules/ reports/ features/)
+│   └── Pipeline.png
+├── params/                                # Tuned best hyperparameters (*.json) & tuning_log.csv
+├── reports/                               # LaTeX report, figures, and exported result tables
+│   ├── Main.tex / Main.pdf
+│   ├── feature_summary.csv / .md / .tex
+│   ├── discussion_draft.md
+│   ├── figures/                           # f1_heatmap.png, per_class_f1.png, tradeoff.png, cm_*.png
+│   └── results/                           # results_summary.csv / .md, per_class.csv, pred_*.npy
+├── specs/
+│   ├── MLAssignment_ELv2.md
+│   └── MLAssignment_ELv2.pdf
+├── split.csv                              # Frozen leak-free split (4,444 train / 466 val / 504 test)
+└── requirements.txt                       # Python dependencies
 ```
 
-### 7.2 Split — deduplication must happen first
-
-The dataset contains **12,335 augmented images generated from 3,200 original images** (rotation, flipping, zooming, shearing). Required order:
-
-1. **Verify + EDA** — image dimensions, colour channels, class distribution, samples per class, corrupt files.
-2. **Dedup** — MD5 (exact duplicates) + **pHash** (near-duplicates produced by augmentation).
-3. **Assign `source_image_id`** — map every augmented image back to its original.
-4. **Split** with `GroupShuffleSplit`, stratified, grouped by `source_image_id`; save and freeze `split.json` so every backbone shares one split.
-5. **Augment the train split only**; keep valid / test at original images.
-
-> **Data leakage warning.** Splitting the 12,335 images at random places augmented variants of the same original image in both train and test, inflating every reported metric. Deduplicate and group by `source_image_id` **before** splitting. The cleanest alternative is to split only the **3,200 originals** and generate your own augmentations for the train split.
-
 ---
 
-## 8. Feature extraction and output files
+## 6. Notebook Execution Guidelines
 
-```python
-import torch, timm
+### 6.1 Running on Google Colab (Recommended — No Drive Mount)
 
-model = timm.create_model('vit_base_patch16_224.augreg_in21k_ft_in1k', pretrained=True).eval()
-with torch.no_grad():
-    feats = model.forward_features(batch)     # ViT-B/16 -> 768-dim
+1. Open [notebooks/main_colab.ipynb in Google Colab](https://colab.research.google.com/github/H2O0o0/Machine-Learning-CC02-HCMUT/blob/main/notebooks/main_colab.ipynb).
+2. *(Optional)* To also run feature re-extraction (`RUN_EXTRACTION = True`) or end-to-end fine-tuning (`RUN_FINETUNE = True`), select **Runtime → Change runtime type → T4 GPU**. With the default `False` settings, CPU runtime finishes in under 2 minutes using the pre-extracted `.npy` features.
+3. Click **Runtime → Run all**.
+   - The notebook automatically clones this repository, installs any missing packages, and downloads `features_normalized.zip` from the public GitHub Release URL (`FEATURES_URL`) with **no Google Drive mount required**.
+
+### 6.2 Running Locally
+
+**1. Install dependencies** (Python 3.10+ recommended):
+```bash
+git clone https://github.com/H2O0o0/Machine-Learning-CC02-HCMUT.git
+cd Machine-Learning-CC02-HCMUT
+python -m venv .venv
+source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Run the frozen backbone over the three frozen splits and persist:
+Key dependencies from [requirements.txt](requirements.txt): `numpy>=1.24.0`, `pandas>=2.0.0`, `scipy>=1.10.0`, `scikit-learn>=1.3.0`, `pillow>=9.5.0`, `imagehash>=4.3.1`, `torch>=2.0.0`, `torchvision>=0.15.0`, `timm>=0.9.0`, `matplotlib>=3.7.0`, `seaborn>=0.12.0`, `tqdm>=4.65.0`, `gdown>=5.0.0`.
 
-```
-features/
-├── vit_b16_train.npy      # (N_train, 768)
-├── vit_b16_val.npy
-├── vit_b16_test.npy
-├── labels_train.npy
-├── labels_val.npy
-└── labels_test.npy
+**2. Download pre-extracted features** into `features/`:
+```bash
+mkdir -p features
+curl -L -o features_normalized.zip \
+  https://github.com/H2O0o0/Machine-Learning-CC02-HCMUT/releases/download/v1.0-features/features_normalized.zip
+unzip -q features_normalized.zip -d features/
 ```
 
-<!-- TODO: team update — actual file names and shapes after the first run -->
+**3. Verify features, tune, evaluate, and package submission:**
+```bash
+python phase_3/feature_log.py --features features --csv split.csv
+python phase_5/evaluate.py --features features --out reports/results
+python phase_6/make_submission.py --out submission.zip
+```
 
----
-
-## 9. Downstream classifier
-
-Train on the saved features (Logistic Regression, SVM, Random Forest):
-
-- The assignment requires a **comparison among different deep learning feature models** → run the Transformer against the CNN baselines (EfficientNet-B0, ResNet50, VGG16) on the **same frozen split**.
-- Report macro-F1, per-class precision/recall/F1, and the 16×16 confusion matrix for each combination.
-- Also report feature-extraction time and parameter count per backbone.
-
-<!-- TODO: team update — replace with the actual results table (4 backbones x 3 classifiers) -->
-
----
-
-## 10. How to run
-
-Compile the report:
-
+**4. Compile the PDF report:**
 ```bash
 cd reports
 pdflatex -interaction=nonstopmode Main.tex
 pdflatex -interaction=nonstopmode Main.tex
 ```
-
-> `pdflatex` is run twice so the table of contents and cross-references resolve correctly.
-
-<!-- TODO: team update — notebook run instructions and exact library versions -->
-
-### Notebook constraints (from the assignment)
-
-- Google Colab notebook as the frontend; `Runtime -> Run all` must complete without errors.
-- **No** mounting of personal cloud drives.
-- Data downloaded from a **public link** written in the notebook and extracted inside Colab.
-- Data preparation and library installation cells must be documented and run automatically.
-
----
-
-## 11. Open items (pending team input)
-
-| # | Item | Why it is still open |
-|---|---|---|
-| 1 | Per-class image counts | Not exposed on the dataset landing page; must be computed locally for the imbalance analysis |
-| 2 | Whether the archive separates `original/` and `augmented/` | Determines whether the split runs on 3,200 or 12,335 images |
-| 3 | Notebook / module file names | Not yet created |
-| 4 | Results table, confusion matrix, error analysis | Pending the first full run |
-| 5 | Team member names, student IDs, emails, task distribution and contribution % | Required by the assignment report |
-| 6 | Instructor name, course code, submission deadline | Posted on the course LMS |
-
----
-
-## 12. References
-
-- Dosovitskiy et al. — *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale* — [arXiv:2010.11929](https://arxiv.org/abs/2010.11929)
-- Sultana, N. et al. (2022) — *An extensive dataset for successful recognition of fresh and rotten fruits* — [PMC9469664](https://pmc.ncbi.nlm.nih.gov/articles/PMC9469664/)
-- *Fresh and Rotten Fruits Classification Using CNN and Transfer Learning* — [Academia](https://www.academia.edu/93381812/Fresh_and_Rotten_Fruits_Classification_Using_CNN_and_Transfer_Learning)
-- *Applied Sciences* (2021), 11(9), 4117 — [arXiv:2312.07482](https://arxiv.org/abs/2312.07482)
-- Hanhe Lin et al. — *Detection of motorcycle helmet use* — [arXiv:1910.13232](https://arxiv.org/abs/1910.13232)
-- Bhatia et al. — *Real-time pothole detection using yolo models* — [ScienceDirect](https://www.sciencedirect.com/science/article/pii/S2046043026000614)
-- Dataset — [Mendeley Data bdd69gyhv8](https://data.mendeley.com/datasets/bdd69gyhv8/1)
-- timm — [Quickstart](https://huggingface.co/docs/timm/quickstart)
-- HuggingFace — [google/vit-base-patch16-224-in21k](https://huggingface.co/google/vit-base-patch16-224-in21k)
