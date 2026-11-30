@@ -1,4 +1,4 @@
-# Fresh / Rotten Fruit Classification — Deep Feature Extraction (CNN & Vision Transformer)
+# Fresh / Rotten Fruit Classification, Deep Feature Extraction (CNN & Vision Transformer)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/H2O0o0/Machine-Learning-CC02-HCMUT/blob/main/notebooks/main_colab.ipynb)
 
@@ -20,7 +20,7 @@
 |---|---|------------|---|
 | 1 | Triệu Thiên Ân | `2452113`  | `an.trieucompsci@hcmut.edu.vn` | 
 | 2 | Vũ Quang Trung | `2453343`  | `trung.vu06@hcmut.edu.vn` | 
-| 3 | Phạm Gia Hưng | `2452430`  | `` | 
+| 3 | Phạm Gia Hưng | `2452430`  | `hung.pham2452430uwu@hcmut.edu.vn` | 
 | 4 | Phạm Gia Hưng | `2452431`  | `hung.phamgia06@hcmut.edu.vn` | 
 
 ---
