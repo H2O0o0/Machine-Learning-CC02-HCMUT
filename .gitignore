@@ -14,3 +14,16 @@ __pycache__/
 # Local extracted .npy features (hosted on GitHub Release)
 features/
 *.zip
+
+# VS Code LaTeX Workshop build artifacts
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+*.xdv
+*.bak
